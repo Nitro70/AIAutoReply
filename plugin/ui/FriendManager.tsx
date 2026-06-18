@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import { Divider } from "@components/Divider";
 import { Flex } from "@components/Flex";
 import { Button, Forms, RelationshipStore, TextInput, useState, UserStore } from "@webpack/common";
 
@@ -46,7 +47,7 @@ export function FriendManager() {
         : [];
 
     return (
-        <Forms.FormSection>
+        <section>
             <Forms.FormTitle>Handled friends</Forms.FormTitle>
             <Forms.FormText>Search your friends and add the ones the AI should auto-reply to. Each can have its own extra instructions.</Forms.FormText>
 
@@ -58,7 +59,7 @@ export function FriendManager() {
                 </Flex>
             ))}
 
-            <Forms.FormDivider style={{ margin: "12px 0" }} />
+            <Divider style={{ margin: "12px 0" }} />
 
             {friends.length === 0 && <Forms.FormText>No friends added yet.</Forms.FormText>}
             {friends.map(f => {
@@ -77,6 +78,6 @@ export function FriendManager() {
                     </div>
                 );
             })}
-        </Forms.FormSection>
+        </section>
     );
 }
