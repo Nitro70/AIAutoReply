@@ -1,0 +1,74 @@
+/*
+ * Vencord, a Discord client mod
+ * Copyright (c) 2025 Vendicated and contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+import { definePluginSettings } from "@api/Settings";
+import { OptionType } from "@utils/types";
+
+import { HandledFriend } from "./core/types";
+import { FriendManager } from "./ui/FriendManager";
+
+export const settings = definePluginSettings({
+    enabled: {
+        type: OptionType.BOOLEAN,
+        description: "Master toggle for AI auto-reply (also on the chat-bar button)",
+        default: false
+    },
+    provider: {
+        type: OptionType.SELECT,
+        description: "AI provider",
+        options: [
+            { label: "OpenAI-compatible (OpenAI, Ollama, LM Studio, OpenRouter, ...)", value: "openai", default: true },
+            { label: "Anthropic (Claude)", value: "anthropic" }
+        ]
+    },
+    baseUrl: {
+        type: OptionType.STRING,
+        description: "API base URL. OpenAI: https://api.openai.com/v1 — Ollama: http://localhost:11434/v1 — Anthropic: leave blank for default",
+        default: "https://api.openai.com/v1"
+    },
+    model: {
+        type: OptionType.STRING,
+        description: "Model name (e.g. gpt-4o-mini, llama3, claude-3-5-sonnet-20241022)",
+        default: "gpt-4o-mini"
+    },
+    apiKey: {
+        type: OptionType.STRING,
+        description: "API key (leave blank for local/no-key servers)",
+        default: ""
+    },
+    maxTokens: {
+        type: OptionType.NUMBER,
+        description: "Maximum tokens in the AI reply",
+        default: 512
+    },
+    globalInstruction: {
+        type: OptionType.STRING,
+        description: "Global base instruction, always applied",
+        default: "You are replying on my behalf in a Discord DM. Reply naturally and briefly to any message as if you were me."
+    },
+    handledFriendsJson: {
+        type: OptionType.STRING,
+        description: "Internal storage for the handled-friends list — use the picker below, do not edit by hand",
+        default: "[]"
+    },
+    friends: {
+        type: OptionType.COMPONENT,
+        component: FriendManager
+    }
+});
+
+export function getHandledFriends(): HandledFriend[] {
+    try {
+        const parsed = JSON.parse(settings.store.handledFriendsJson || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+}
+
+export function setHandledFriends(list: HandledFriend[]): void {
+    settings.store.handledFriendsJson = JSON.stringify(list);
+}
