@@ -1,0 +1,82 @@
+/*
+ * Vencord, a Discord client mod
+ * Copyright (c) 2025 Vendicated and contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+import { Flex } from "@components/Flex";
+import { Button, Forms, RelationshipStore, TextInput, useState, UserStore } from "@webpack/common";
+
+import { HandledFriend } from "../core/types";
+import { getHandledFriends, setHandledFriends } from "../settings";
+
+function displayName(user: any, fallback: string): string {
+    if (!user) return fallback;
+    return user.globalName ?? user.username ?? fallback;
+}
+
+export function FriendManager() {
+    const [friends, setFriends] = useState<HandledFriend[]>(getHandledFriends());
+    const [search, setSearch] = useState("");
+
+    function persist(next: HandledFriend[]) {
+        setFriends(next);
+        setHandledFriends(next);
+    }
+    function add(id: string) {
+        if (friends.some(f => f.id === id)) return;
+        persist([...friends, { id, addon: "" }]);
+        setSearch("");
+    }
+    function remove(id: string) {
+        persist(friends.filter(f => f.id !== id));
+    }
+    function setAddon(id: string, addon: string) {
+        persist(friends.map(f => (f.id === id ? { ...f, addon } : f)));
+    }
+
+    const handledIds = new Set(friends.map(f => f.id));
+    const q = search.trim().toLowerCase();
+    const results = q
+        ? RelationshipStore.getFriendIDs()
+            .map(id => UserStore.getUser(id))
+            .filter(u => u && !handledIds.has(u.id))
+            .filter(u => displayName(u, "").toLowerCase().includes(q) || (u.username ?? "").toLowerCase().includes(q))
+            .slice(0, 8)
+        : [];
+
+    return (
+        <Forms.FormSection>
+            <Forms.FormTitle>Handled friends</Forms.FormTitle>
+            <Forms.FormText>Search your friends and add the ones the AI should auto-reply to. Each can have its own extra instructions.</Forms.FormText>
+
+            <TextInput value={search} onChange={setSearch} placeholder="Search friends…" />
+            {results.map(u => (
+                <Flex key={u.id} style={{ alignItems: "center", gap: "8px", marginTop: "4px" }}>
+                    <Forms.FormText style={{ flex: 1 }}>{displayName(u, u.id)} ({u.username})</Forms.FormText>
+                    <Button size={Button.Sizes.SMALL} onClick={() => add(u.id)}>Add</Button>
+                </Flex>
+            ))}
+
+            <Forms.FormDivider style={{ margin: "12px 0" }} />
+
+            {friends.length === 0 && <Forms.FormText>No friends added yet.</Forms.FormText>}
+            {friends.map(f => {
+                const u = UserStore.getUser(f.id);
+                return (
+                    <div key={f.id} style={{ marginBottom: "10px" }}>
+                        <Flex style={{ alignItems: "center", gap: "8px" }}>
+                            <Forms.FormTitle style={{ flex: 1, margin: 0 }}>{displayName(u, f.id)}</Forms.FormTitle>
+                            <Button size={Button.Sizes.SMALL} color={Button.Colors.RED} onClick={() => remove(f.id)}>Remove</Button>
+                        </Flex>
+                        <TextInput
+                            value={f.addon}
+                            onChange={(v: string) => setAddon(f.id, v)}
+                            placeholder="Optional per-friend instructions (e.g. be flirty, pretend you're a pirate)"
+                        />
+                    </div>
+                );
+            })}
+        </Forms.FormSection>
+    );
+}
