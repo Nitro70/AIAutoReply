@@ -11,11 +11,6 @@ import { HandledFriend } from "./core/types";
 import { FriendManager } from "./ui/FriendManager";
 
 export const settings = definePluginSettings({
-    enabled: {
-        type: OptionType.BOOLEAN,
-        description: "Master toggle for AI auto-reply (also on the chat-bar button)",
-        default: false
-    },
     provider: {
         type: OptionType.SELECT,
         description: "AI provider",
@@ -72,4 +67,19 @@ export function getHandledFriends(): HandledFriend[] {
 
 export function setHandledFriends(list: HandledFriend[]): void {
     settings.store.handledFriendsJson = JSON.stringify(list);
+}
+
+/** Is auto-reply currently turned on for this user? */
+export function isHandled(userId: string): boolean {
+    return getHandledFriends().some(f => f.id === userId);
+}
+
+/** Flip auto-reply on/off for a single user (used by the per-DM chat-bar button). */
+export function toggleHandled(userId: string): void {
+    const list = getHandledFriends();
+    if (list.some(f => f.id === userId)) {
+        setHandledFriends(list.filter(f => f.id !== userId));
+    } else {
+        setHandledFriends([...list, { id: userId, addon: "" }]);
+    }
 }

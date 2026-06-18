@@ -7,7 +7,8 @@
 import { ChatBarButton, ChatBarButtonFactory } from "@api/ChatButtons";
 import { IconComponent } from "@utils/types";
 
-import { settings } from "../settings";
+import { DM_CHANNEL_TYPE } from "../core/guards";
+import { isHandled, settings, toggleHandled } from "../settings";
 import "./ChatBarToggle.css";
 
 export const AiIcon: IconComponent = ({ height = 20, width = 20, className }) => (
@@ -16,14 +17,22 @@ export const AiIcon: IconComponent = ({ height = 20, width = 20, className }) =>
     </svg>
 );
 
-export const AiReplyToggle: ChatBarButtonFactory = ({ isMainChat }) => {
-    const { enabled } = settings.use(["enabled"]);
-    if (!isMainChat) return null;
+export const AiReplyToggle: ChatBarButtonFactory = ({ isMainChat, channel }) => {
+    // Re-render whenever the handled list changes (toggled here or in settings).
+    settings.use(["handledFriendsJson"]);
+
+    // Per-DM, DM-only control: only show the button inside a 1-on-1 DM.
+    if (!isMainChat || channel?.type !== DM_CHANNEL_TYPE) return null;
+
+    const recipientId = channel.getRecipientId?.() ?? channel.recipients?.[0];
+    if (!recipientId) return null;
+
+    const enabled = isHandled(recipientId);
 
     return (
         <ChatBarButton
-            tooltip={enabled ? "AI Auto-Reply: ON (click to disable)" : "AI Auto-Reply: OFF (click to enable)"}
-            onClick={() => (settings.store.enabled = !settings.store.enabled)}
+            tooltip={enabled ? "AI Auto-Reply: ON for this DM (click to disable)" : "AI Auto-Reply: OFF for this DM (click to enable)"}
+            onClick={() => toggleHandled(recipientId)}
         >
             <AiIcon className={enabled ? undefined : "vc-aiautoreply-off"} />
         </ChatBarButton>

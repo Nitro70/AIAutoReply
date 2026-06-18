@@ -10,8 +10,8 @@ import { RawMessage } from "./types";
 export const DM_CHANNEL_TYPE = 1;
 
 export interface GuardContext {
-    enabled: boolean;
     currentUserId: string;
+    /** User IDs auto-reply is turned ON for. Per-DM membership IS the enable. */
     handledIds: Set<string>;
     inFlight: Set<string>;
     channelId: string;
@@ -19,7 +19,6 @@ export interface GuardContext {
 
 /** Pure decision: should this incoming message trigger an AI auto-reply? */
 export function shouldHandle(msg: RawMessage, ctx: GuardContext): boolean {
-    if (!ctx.enabled) return false;
     if (!msg.content || !msg.content.trim()) return false;
     if (msg.isBot) return false;
     if (msg.authorId === ctx.currentUserId) return false;

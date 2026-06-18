@@ -8,7 +8,6 @@ function msg(over: Partial<RawMessage> = {}): RawMessage {
 }
 function ctx(over: Partial<GuardContext> = {}): GuardContext {
     return {
-        enabled: true,
         currentUserId: "me",
         handledIds: new Set(["friend1"]),
         inFlight: new Set<string>(),
@@ -20,9 +19,6 @@ function ctx(over: Partial<GuardContext> = {}): GuardContext {
 describe("shouldHandle", () => {
     it("accepts a handled friend's DM", () => {
         expect(shouldHandle(msg(), ctx())).toBe(true);
-    });
-    it("rejects when disabled", () => {
-        expect(shouldHandle(msg(), ctx({ enabled: false }))).toBe(false);
     });
     it("rejects my own messages", () => {
         expect(shouldHandle(msg({ authorId: "me" }), ctx())).toBe(false);

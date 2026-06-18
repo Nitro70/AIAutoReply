@@ -40,7 +40,6 @@ export async function handleMessageCreate({ message, optimistic }: { message: an
     };
 
     if (!shouldHandle(raw, {
-        enabled: settings.store.enabled,
         currentUserId,
         handledIds: new Set(handled.map(f => f.id)),
         inFlight,

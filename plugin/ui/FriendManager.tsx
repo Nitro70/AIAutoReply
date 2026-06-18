@@ -48,8 +48,8 @@ export function FriendManager() {
 
     return (
         <section>
-            <Forms.FormTitle>Handled friends</Forms.FormTitle>
-            <Forms.FormText>Search your friends and add the ones the AI should auto-reply to. Each can have its own extra instructions.</Forms.FormText>
+            <Forms.FormTitle>Friends auto-reply is ON for</Forms.FormTitle>
+            <Forms.FormText>Anyone in this list gets AI auto-replies. Add them here, or just open their DM and click the 🤖 chat-bar button. Each can have its own extra instructions.</Forms.FormText>
 
             <TextInput value={search} onChange={setSearch} placeholder="Search friends…" />
             {results.map(u => (
