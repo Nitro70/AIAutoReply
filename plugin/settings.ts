@@ -52,6 +52,7 @@ export const settings = definePluginSettings({
     handledFriendsJson: {
         type: OptionType.STRING,
         description: "Internal storage for the handled-friends list — use the picker below, do not edit by hand",
+        hidden: true,
         default: "[]"
     },
     friends: {

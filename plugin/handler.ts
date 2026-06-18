@@ -33,7 +33,7 @@ export async function handleMessageCreate({ message, optimistic }: { message: an
     const handled = getHandledFriends();
 
     const raw: RawMessage = {
-        authorId: message.author?.id,
+        authorId: message.author?.id ?? "",
         isBot: Boolean(message.author?.bot),
         content: message.content ?? "",
         channelType: channel.type

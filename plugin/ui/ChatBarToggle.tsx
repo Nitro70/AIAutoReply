@@ -8,6 +8,7 @@ import { ChatBarButton, ChatBarButtonFactory } from "@api/ChatButtons";
 import { IconComponent } from "@utils/types";
 
 import { settings } from "../settings";
+import "./ChatBarToggle.css";
 
 export const AiIcon: IconComponent = ({ height = 20, width = 20, className }) => (
     <svg width={width} height={height} className={className} viewBox="0 0 24 24" fill="currentColor">
