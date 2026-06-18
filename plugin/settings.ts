@@ -26,8 +26,8 @@ export const settings = definePluginSettings({
     },
     baseUrl: {
         type: OptionType.STRING,
-        description: "API base URL. OpenAI: https://api.openai.com/v1 — Ollama: http://localhost:11434/v1 — Anthropic: leave blank for default",
-        default: "https://api.openai.com/v1"
+        description: "API base URL — leave blank to use the selected provider's default. OpenAI: https://api.openai.com/v1 · Ollama: http://localhost:11434/v1 · Anthropic: https://api.anthropic.com",
+        default: ""
     },
     model: {
         type: OptionType.STRING,

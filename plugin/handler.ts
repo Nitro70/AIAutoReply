@@ -62,7 +62,7 @@ export async function handleMessageCreate({ message, optimistic }: { message: an
         }
 
         const stored = (MessageStore.getMessages(channelId)?._array ?? []) as any[];
-        const history: RawHistoryMessage[] = stored.map(m => ({ authorId: m.author?.id, content: m.content ?? "" }));
+        const history: RawHistoryMessage[] = stored.map(m => ({ authorId: m.author?.id ?? "", content: m.content ?? "" }));
         // The just-received message may not be in the store yet — make sure it is.
         if (!stored.some(m => m.id === message.id)) {
             history.push({ authorId: raw.authorId, content: raw.content });

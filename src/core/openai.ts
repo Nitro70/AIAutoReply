@@ -6,6 +6,8 @@
 
 import { AiRequest, ProviderConfig } from "./types";
 
+const DEFAULT_BASE = "https://api.openai.com/v1";
+
 export function buildOpenAIBody(req: AiRequest, config: ProviderConfig) {
     return {
         model: config.model,
@@ -22,7 +24,7 @@ export function buildOpenAIHeaders(config: ProviderConfig): Record<string, strin
 }
 
 export function openAIUrl(config: ProviderConfig): string {
-    const base = config.baseUrl.trim().replace(/\/+$/, "");
+    const base = (config.baseUrl.trim() || DEFAULT_BASE).replace(/\/+$/, "");
     return `${base}/chat/completions`;
 }
 
