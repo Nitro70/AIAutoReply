@@ -44,6 +44,24 @@ describe("buildContext", () => {
         const out = buildContext({ ...base, history: [{ authorId: "friend1", content: " " }, ...base.history] });
         expect(out.messages).toHaveLength(3);
     });
+    it("counts the limit against non-empty messages, not raw history positions", () => {
+        // handler.ts builds history from MessageStore, which contains empty messages
+        // (embeds/attachments). The empty one must be dropped before the limit applies,
+        // so both real messages survive a limit of 2.
+        const out = buildContext({
+            ...base,
+            limit: 2,
+            history: [
+                { authorId: "friend1", content: "first" },
+                { authorId: "friend1", content: "   " },
+                { authorId: "me", content: "second" }
+            ]
+        });
+        expect(out.messages).toEqual([
+            { role: "user", content: "first" },
+            { role: "assistant", content: "second" }
+        ]);
+    });
     it("includes the layered system prompt", () => {
         expect(buildContext({ ...base, friendAddon: "be brief" }).system).toContain("be brief");
     });
