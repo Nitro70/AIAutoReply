@@ -8,7 +8,15 @@ Works with **any OpenAI-compatible API** (OpenAI, Groq, Ollama, LM Studio, OpenR
 
 ## ⚠️ Disclaimer — read this first
 
-Automating actions on your own Discord account (a "self-bot") is **against Discord's Terms of Service** and *can* get your account actioned. This plugin is provided for **educational and personal use**. Use it at your own risk, and ideally **only with friends who know they're talking to an AI**. You are responsible for how you use it. The author and contributors are not liable for any consequences.
+**This project is provided for educational purposes only.**
+
+- Automating actions on a normal Discord user account (a "self-bot") is **against [Discord's Terms of Service](https://discord.com/terms)** and **can result in your account being suspended or banned.**
+- This software is provided **"as is", without warranty of any kind**, express or implied. **You use it entirely at your own risk.**
+- **You alone are solely responsible for how you use it** and for any consequences. The author and contributors **accept no liability** for any account action, damages, or misuse — by you or by anyone else who obtains this code.
+- This tool is **not affiliated with or endorsed by Discord**.
+- Be decent: only use it with **people who know they may be talking to an AI**. Don't use it to deceive, harass, spam, or impersonate.
+
+By downloading, building, or using this software you accept full responsibility for your own actions.
 
 Messages from enabled DMs are sent to **whichever AI provider you configure** (e.g. OpenAI, Anthropic, Groq) for processing. If you don't want your messages leaving your machine, use a **local** model (Ollama / LM Studio).
 
