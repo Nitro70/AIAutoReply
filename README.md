@@ -59,22 +59,40 @@ AI requests are made from Electron's **main process** (via a small native module
 
 ## Installation
 
+You need a **source build of Vencord**. Pick one of the two ways to add the plugin.
+
+### Option A — Quick (grab the release zip)
+
+1. Get Vencord's source if you don't have it:
+   ```bash
+   git clone https://github.com/Vendicated/Vencord
+   cd Vencord && pnpm install
+   ```
+2. Download **`aiAutoReply.zip`** from the [latest release](https://github.com/Nitro70/AIAutoReply/releases) and unzip it into `src/userplugins/`, so you end up with:
+   ```
+   Vencord/src/userplugins/aiAutoReply/index.tsx
+   ```
+3. Build and inject:
+   ```bash
+   pnpm build
+   pnpm inject      # pick your Discord/Vesktop install when prompted
+   ```
+
+### Option B — From source (clone + sync, for tinkering)
+
+This repo keeps the testable core (`src/core/`) and the Vencord glue (`plugin/`) separate, so it isn't a drop-in folder by itself — `scripts/sync.mjs` assembles them.
+
 ```bash
-# 1. Get the Vencord source (skip if you already have it)
-git clone https://github.com/Vendicated/Vencord
-cd Vencord
-pnpm install
-
-# 2. Add this plugin as a userplugin
-mkdir -p src/userplugins
-git clone https://github.com/Nitro70/AIAutoReply src/userplugins/aiAutoReply
-
-# 3. Build and inject into Discord
-pnpm build
-pnpm inject      # pick your Discord/Vesktop install when prompted
+git clone https://github.com/Nitro70/AIAutoReply
+cd AIAutoReply && pnpm install
+# copy the assembled plugin into your Vencord clone
+# (defaults to ../Vencord; override the destination with VENCORD_USERPLUGIN)
+node scripts/sync.mjs
+# then build Vencord
+cd ../Vencord && pnpm build && pnpm inject
 ```
 
-Then fully restart Discord, and enable **AIAutoReply** in `Settings → Vencord → Plugins`.
+After either option, fully restart Discord and enable **AIAutoReply** in `Settings → Vencord → Plugins`.
 
 > **First launch needs a full restart** (not just `Ctrl+R`), because the plugin loads a native module in Discord's main process. After that, code changes to the UI/logic hot-reload with `Ctrl+R`; only changes to the native module need another restart.
 
