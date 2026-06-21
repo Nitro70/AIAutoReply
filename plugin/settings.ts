@@ -7,7 +7,7 @@
 import { definePluginSettings } from "@api/Settings";
 import { OptionType } from "@utils/types";
 
-import { HandledFriend } from "./core/types";
+import { HandledFriend, ProviderConfig, ProviderType } from "./core/types";
 import { FriendManager } from "./ui/FriendManager";
 
 export const settings = definePluginSettings({
@@ -82,4 +82,15 @@ export function toggleHandled(userId: string): void {
     } else {
         setHandledFriends([...list, { id: userId, addon: "" }]);
     }
+}
+
+/** Build the provider connection config from the current settings. */
+export function getProviderConfig(): ProviderConfig {
+    return {
+        provider: settings.store.provider as ProviderType,
+        baseUrl: settings.store.baseUrl,
+        model: settings.store.model,
+        apiKey: settings.store.apiKey,
+        maxTokens: settings.store.maxTokens
+    };
 }
