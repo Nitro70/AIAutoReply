@@ -46,13 +46,26 @@ const DIRECTIVE_FRAMING =
 export function buildContext(args: BuildContextArgs): AiRequest {
     const { history, currentUserId, globalInstruction, friendAddon, limit } = args;
 
-    const messages: ChatMessage[] = history
+    const mapped = history
         .filter(m => m.content && m.content.trim())
         .slice(-limit)
         .map(m => ({
-            role: m.authorId === currentUserId ? "assistant" : "user",
+            role: (m.authorId === currentUserId ? "assistant" : "user") as ChatMessage["role"],
             content: m.content
         }));
+
+    // Merge consecutive same-role turns into one. Several providers reject 2+
+    // consecutive same-role messages (e.g. Groq: "Cannot have 2 or more assistant
+    // messages at the end of the list"); merging keeps the conversation alternating.
+    const messages: ChatMessage[] = [];
+    for (const m of mapped) {
+        const last = messages[messages.length - 1];
+        if (last && last.role === m.role) {
+            last.content += "\n" + m.content;
+        } else {
+            messages.push({ role: m.role, content: m.content });
+        }
+    }
 
     return {
         system: buildSystemPrompt(globalInstruction, friendAddon),

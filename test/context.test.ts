@@ -65,6 +65,36 @@ describe("buildContext", () => {
     it("includes the layered system prompt", () => {
         expect(buildContext({ ...base, friendAddon: "be brief" }).system).toContain("be brief");
     });
+    it("merges consecutive same-role messages so the list alternates", () => {
+        // Several providers (e.g. Groq) reject 2+ consecutive same-role messages.
+        const out = buildContext({
+            ...base,
+            history: [
+                { authorId: "friend1", content: "hey" },
+                { authorId: "me", content: "one" },
+                { authorId: "me", content: "two" },
+                { authorId: "me", content: "three" }
+            ]
+        });
+        expect(out.messages).toEqual([
+            { role: "user", content: "hey" },
+            { role: "assistant", content: "one\ntwo\nthree" }
+        ]);
+    });
+    it("merges a trailing run so it ends with a single turn", () => {
+        const out = buildContext({
+            ...base,
+            history: [
+                { authorId: "me", content: "a" },
+                { authorId: "friend1", content: "b" },
+                { authorId: "friend1", content: "c" }
+            ]
+        });
+        expect(out.messages).toEqual([
+            { role: "assistant", content: "a" },
+            { role: "user", content: "b\nc" }
+        ]);
+    });
 });
 
 describe("buildCommandRequest", () => {
