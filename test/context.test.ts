@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildContext, buildSystemPrompt } from "../src/core/context";
+import { buildCommandRequest, buildContext, buildSystemPrompt } from "../src/core/context";
 
 describe("buildSystemPrompt", () => {
     it("returns just the base when there is no addon", () => {
@@ -64,5 +64,33 @@ describe("buildContext", () => {
     });
     it("includes the layered system prompt", () => {
         expect(buildContext({ ...base, friendAddon: "be brief" }).system).toContain("be brief");
+    });
+});
+
+describe("buildCommandRequest", () => {
+    const args = {
+        history: [
+            { authorId: "friend1", content: "hey" },
+            { authorId: "me", content: "yo" }
+        ],
+        currentUserId: "me",
+        globalInstruction: "BASE",
+        friendAddon: "be brief",
+        limit: 15,
+        directive: "shift the convo to weekend plans"
+    };
+
+    it("keeps exactly the messages buildContext would produce", () => {
+        expect(buildCommandRequest(args).messages).toEqual(buildContext(args).messages);
+    });
+    it("includes persona, the directive framing, and the directive text in the system prompt", () => {
+        const sys = buildCommandRequest(args).system;
+        expect(sys).toContain("BASE");
+        expect(sys).toContain("be brief");
+        expect(sys).toContain("shift the convo to weekend plans");
+        expect(sys).toMatch(/directive/i);
+    });
+    it("trims the directive", () => {
+        expect(buildCommandRequest({ ...args, directive: "  hi  " }).system).toMatch(/hi$/);
     });
 });

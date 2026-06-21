@@ -6,6 +6,9 @@
 
 import { AiRequest, ChatMessage } from "./types";
 
+/** Default number of recent messages sent to the AI as context. */
+export const DEFAULT_HISTORY_LIMIT = 15;
+
 export interface RawHistoryMessage {
     authorId: string;
     content: string;
@@ -28,6 +31,17 @@ export function buildSystemPrompt(globalInstruction: string, friendAddon: string
     return `${base}\n\n--- Additional instructions for this person ---\n${addon}`;
 }
 
+export interface BuildCommandArgs extends BuildContextArgs {
+    /** The user's free-form directive for the AI's next message. */
+    directive: string;
+}
+
+const DIRECTIVE_FRAMING =
+    "\n\n--- Task for your NEXT message ---\n" +
+    "Write a single message to send next in this DM that accomplishes the directive below, " +
+    "staying in your established voice and tone. Do not quote, restate, or mention the directive itself — " +
+    "just write the message.\nDirective: ";
+
 /** Build the {system, messages} request body inputs from raw history. */
 export function buildContext(args: BuildContextArgs): AiRequest {
     const { history, currentUserId, globalInstruction, friendAddon, limit } = args;
@@ -43,5 +57,14 @@ export function buildContext(args: BuildContextArgs): AiRequest {
     return {
         system: buildSystemPrompt(globalInstruction, friendAddon),
         messages
+    };
+}
+
+/** Like buildContext, but appends a directive the AI must satisfy in its next message. */
+export function buildCommandRequest(args: BuildCommandArgs): AiRequest {
+    const base = buildContext(args);
+    return {
+        system: base.system + DIRECTIVE_FRAMING + args.directive.trim(),
+        messages: base.messages
     };
 }
