@@ -82,10 +82,13 @@ function CommandDialog({ channelId, recipientId, modalProps }: { channelId: stri
         setPhase("input");
     }
 
-    // Offer "Clear" only when there's something to wipe.
-    const clearAction = (directive.trim() || draft)
-        ? [{ text: "Clear", variant: "secondary" as const, onClick: clearFields }]
-        : [];
+    // Always show "Clear" (so it's discoverable), disabled when there's nothing to wipe.
+    const clearAction = [{
+        text: "Clear",
+        variant: "secondary" as const,
+        onClick: clearFields,
+        disabled: !(directive.trim() || draft)
+    }];
 
     const actions = phase === "draft"
         ? [

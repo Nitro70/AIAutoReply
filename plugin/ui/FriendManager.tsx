@@ -8,8 +8,7 @@ import { Divider } from "@components/Divider";
 import { Flex } from "@components/Flex";
 import { Button, Forms, RelationshipStore, TextInput, useState, UserStore } from "@webpack/common";
 
-import { HandledFriend } from "../core/types";
-import { getHandledFriends, setHandledFriends } from "../settings";
+import { getHandledFriends, setHandledFriends, settings } from "../settings";
 
 function displayName(user: any, fallback: string): string {
     if (!user) return fallback;
@@ -17,23 +16,25 @@ function displayName(user: any, fallback: string): string {
 }
 
 export function FriendManager() {
-    const [friends, setFriends] = useState<HandledFriend[]>(getHandledFriends());
+    // Re-render whenever the list changes anywhere (here or via the chat-bar toggle).
+    // Read/write the persisted store as the single source of truth so concurrent edits
+    // never clobber each other (which previously wiped per-friend instructions).
+    settings.use(["handledFriendsJson"]);
     const [search, setSearch] = useState("");
 
-    function persist(next: HandledFriend[]) {
-        setFriends(next);
-        setHandledFriends(next);
-    }
+    const friends = getHandledFriends();
+
     function add(id: string) {
-        if (friends.some(f => f.id === id)) return;
-        persist([...friends, { id, addon: "" }]);
+        const list = getHandledFriends();
+        if (list.some(f => f.id === id)) return;
+        setHandledFriends([...list, { id, addon: "" }]);
         setSearch("");
     }
     function remove(id: string) {
-        persist(friends.filter(f => f.id !== id));
+        setHandledFriends(getHandledFriends().filter(f => f.id !== id));
     }
     function setAddon(id: string, addon: string) {
-        persist(friends.map(f => (f.id === id ? { ...f, addon } : f)));
+        setHandledFriends(getHandledFriends().map(f => (f.id === id ? { ...f, addon } : f)));
     }
 
     const handledIds = new Set(friends.map(f => f.id));
