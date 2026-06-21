@@ -8,7 +8,7 @@ import { Flex } from "@components/Flex";
 import { Logger } from "@utils/Logger";
 import { sendMessage } from "@utils/discord";
 import { RenderModalProps } from "@vencord/discord-types";
-import { Forms, Modal, openModal, TextArea, useState, UserStore } from "@webpack/common";
+import { Forms, Modal, openModal, TextArea, useRef, useState, UserStore } from "@webpack/common";
 
 import { chat } from "../core/chat";
 import { buildCommandRequest, DEFAULT_HISTORY_LIMIT } from "../core/context";
@@ -16,7 +16,7 @@ import { readChannelHistory } from "../history";
 import { post } from "../request";
 import { getHandledFriends, getProviderConfig, settings } from "../settings";
 
-const logger = new Logger("AIAutoReply");
+const logger = new Logger("AIAutoReply/command");
 
 type Phase = "input" | "loading" | "draft" | "error";
 
@@ -25,8 +25,13 @@ function CommandDialog({ channelId, recipientId, modalProps }: { channelId: stri
     const [draft, setDraft] = useState("");
     const [phase, setPhase] = useState<Phase>("input");
     const [error, setError] = useState("");
+    // Synchronous guard against a rapid double-click (from either Generate or
+    // Regenerate) firing two overlapping requests before React re-renders.
+    const inFlight = useRef(false);
 
     async function generate() {
+        if (inFlight.current) return;
+        inFlight.current = true;
         setPhase("loading");
         setError("");
         try {
@@ -50,12 +55,16 @@ function CommandDialog({ channelId, recipientId, modalProps }: { channelId: stri
             logger.error("Command generation failed:", e);
             setError(String(e?.message ?? e));
             setPhase("error");
+        } finally {
+            inFlight.current = false;
         }
     }
 
-    function sendDraft() {
+    async function sendDraft() {
         try {
-            sendMessage(channelId, { content: draft });
+            // Await the send so an async failure surfaces in the modal instead of
+            // closing on a message that never actually went out.
+            await sendMessage(channelId, { content: draft });
             modalProps.onClose();
         } catch (e: any) {
             logger.error("Command send failed:", e);
