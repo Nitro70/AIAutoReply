@@ -75,12 +75,17 @@ export function buildContext(args: BuildContextArgs): AiRequest {
 
 /**
  * Like buildContext, but appends a (trimmed) directive the AI must satisfy in its
- * next message. The `messages` array is passed through unchanged — only `system` differs.
+ * next message. The conversation `messages` are otherwise unchanged. When there is
+ * no history (e.g. "ignore conversation"), falls back to a single directive user
+ * turn so the chat API still receives a non-empty, valid message list.
  */
 export function buildCommandRequest(args: BuildCommandArgs): AiRequest {
     const base = buildContext(args);
+    const directive = args.directive.trim();
     return {
-        system: base.system + DIRECTIVE_FRAMING + args.directive.trim(),
-        messages: base.messages
+        system: base.system + DIRECTIVE_FRAMING + directive,
+        messages: base.messages.length > 0
+            ? base.messages
+            : [{ role: "user", content: directive }]
     };
 }

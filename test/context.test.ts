@@ -125,4 +125,10 @@ describe("buildCommandRequest", () => {
         // Assert the exact appended directive is trimmed, independent of the framing wording.
         expect(sys.slice(sys.lastIndexOf("Directive: ") + "Directive: ".length)).toBe("hi");
     });
+    it("falls back to a directive user turn when there is no history", () => {
+        // "Ignore conversation" passes empty history; the API still needs a user turn.
+        expect(buildCommandRequest({ ...args, history: [] }).messages).toEqual([
+            { role: "user", content: "shift the convo to weekend plans" }
+        ]);
+    });
 });

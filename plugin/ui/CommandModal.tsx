@@ -5,6 +5,7 @@
  */
 
 import { Flex } from "@components/Flex";
+import { FormSwitch } from "@components/FormSwitch";
 import { Logger } from "@utils/Logger";
 import { sendMessage } from "@utils/discord";
 import { RenderModalProps } from "@vencord/discord-types";
@@ -25,6 +26,7 @@ function CommandDialog({ channelId, recipientId, modalProps }: { channelId: stri
     const [draft, setDraft] = useState("");
     const [phase, setPhase] = useState<Phase>("input");
     const [error, setError] = useState("");
+    const [ignoreContext, setIgnoreContext] = useState(false);
     // Synchronous guard against a rapid double-click (from either Generate or
     // Regenerate) firing two overlapping requests before React re-renders.
     const inFlight = useRef(false);
@@ -40,7 +42,7 @@ function CommandDialog({ channelId, recipientId, modalProps }: { channelId: stri
 
             const friend = getHandledFriends().find(f => f.id === recipientId);
             const request = buildCommandRequest({
-                history: readChannelHistory(channelId),
+                history: ignoreContext ? [] : readChannelHistory(channelId),
                 currentUserId: UserStore.getCurrentUser()?.id ?? "",
                 globalInstruction: settings.store.globalInstruction,
                 friendAddon: friend?.addon ?? "",
@@ -73,14 +75,28 @@ function CommandDialog({ channelId, recipientId, modalProps }: { channelId: stri
         }
     }
 
+    function clearFields() {
+        setDirective("");
+        setDraft("");
+        setError("");
+        setPhase("input");
+    }
+
+    // Offer "Clear" only when there's something to wipe.
+    const clearAction = (directive.trim() || draft)
+        ? [{ text: "Clear", variant: "secondary" as const, onClick: clearFields }]
+        : [];
+
     const actions = phase === "draft"
         ? [
             { text: "Cancel", variant: "secondary" as const, onClick: modalProps.onClose },
+            ...clearAction,
             { text: "Regenerate", variant: "secondary" as const, onClick: generate },
             { text: "Send", variant: "primary" as const, onClick: sendDraft, disabled: !draft.trim() }
         ]
         : [
             { text: "Cancel", variant: "secondary" as const, onClick: modalProps.onClose },
+            ...clearAction,
             {
                 text: phase === "loading" ? "Generating…" : "Generate",
                 variant: "primary" as const,
@@ -107,6 +123,13 @@ function CommandDialog({ channelId, recipientId, modalProps }: { channelId: stri
                         autosize
                     />
                 </section>
+                <FormSwitch
+                    title="Ignore current conversation"
+                    description="Write fresh from your directive and persona only, ignoring the recent messages."
+                    value={ignoreContext}
+                    onChange={setIgnoreContext}
+                    hideBorder
+                />
                 {phase === "draft" && (
                     <section>
                         <Forms.FormTitle>Draft (editable)</Forms.FormTitle>
