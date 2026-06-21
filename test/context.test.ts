@@ -91,6 +91,8 @@ describe("buildCommandRequest", () => {
         expect(sys).toMatch(/directive/i);
     });
     it("trims the directive", () => {
-        expect(buildCommandRequest({ ...args, directive: "  hi  " }).system).toMatch(/hi$/);
+        const sys = buildCommandRequest({ ...args, directive: "  hi  " }).system;
+        // Assert the exact appended directive is trimmed, independent of the framing wording.
+        expect(sys.slice(sys.lastIndexOf("Directive: ") + "Directive: ".length)).toBe("hi");
     });
 });

@@ -60,7 +60,10 @@ export function buildContext(args: BuildContextArgs): AiRequest {
     };
 }
 
-/** Like buildContext, but appends a directive the AI must satisfy in its next message. */
+/**
+ * Like buildContext, but appends a (trimmed) directive the AI must satisfy in its
+ * next message. The `messages` array is passed through unchanged — only `system` differs.
+ */
 export function buildCommandRequest(args: BuildCommandArgs): AiRequest {
     const base = buildContext(args);
     return {
