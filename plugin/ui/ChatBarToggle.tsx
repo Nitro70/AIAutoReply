@@ -9,6 +9,7 @@ import { IconComponent } from "@utils/types";
 
 import { DM_CHANNEL_TYPE } from "../core/guards";
 import { isHandled, settings, toggleHandled } from "../settings";
+import { openCommandModal } from "./CommandModal";
 import "./ChatBarToggle.css";
 
 export const AiIcon: IconComponent = ({ height = 20, width = 20, className }) => (
@@ -31,8 +32,12 @@ export const AiReplyToggle: ChatBarButtonFactory = ({ isMainChat, channel }) => 
 
     return (
         <ChatBarButton
-            tooltip={enabled ? "AI Auto-Reply: ON for this DM (click to disable)" : "AI Auto-Reply: OFF for this DM (click to enable)"}
+            tooltip={enabled ? "AI Auto-Reply: ON (right-click to command it)" : "AI Auto-Reply: OFF for this DM (click to enable)"}
             onClick={() => toggleHandled(recipientId)}
+            onContextMenu={e => {
+                e.preventDefault();
+                if (enabled) openCommandModal(channel.id, recipientId);
+            }}
         >
             <AiIcon className={enabled ? undefined : "vc-aiautoreply-off"} />
         </ChatBarButton>
