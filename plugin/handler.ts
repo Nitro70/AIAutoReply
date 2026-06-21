@@ -9,15 +9,15 @@ import { sendMessage } from "@utils/discord";
 import { ChannelStore, MessageStore, UserStore } from "@webpack/common";
 
 import { chat } from "./core/chat";
-import { buildContext, RawHistoryMessage } from "./core/context";
+import { buildContext, DEFAULT_HISTORY_LIMIT } from "./core/context";
 import { shouldHandle } from "./core/guards";
-import { ProviderConfig, ProviderType, RawMessage } from "./core/types";
+import { RawMessage } from "./core/types";
+import { readChannelHistory } from "./history";
 import { post } from "./request";
-import { getHandledFriends, settings } from "./settings";
+import { getHandledFriends, getProviderConfig, settings } from "./settings";
 
 const logger = new Logger("AIAutoReply");
 const inFlight = new Set<string>();
-const HISTORY_LIMIT = 15;
 
 export async function handleMessageCreate({ message, optimistic }: { message: any; optimistic: boolean; }) {
     if (optimistic) return;
@@ -48,21 +48,15 @@ export async function handleMessageCreate({ message, optimistic }: { message: an
 
     inFlight.add(channelId);
     try {
-        const config: ProviderConfig = {
-            provider: settings.store.provider as ProviderType,
-            baseUrl: settings.store.baseUrl,
-            model: settings.store.model,
-            apiKey: settings.store.apiKey,
-            maxTokens: settings.store.maxTokens
-        };
+        const config = getProviderConfig();
         if (!config.model.trim()) {
             logger.warn("No model configured — skipping reply.");
             return;
         }
 
-        const stored = (MessageStore.getMessages(channelId)?._array ?? []) as any[];
-        const history: RawHistoryMessage[] = stored.map(m => ({ authorId: m.author?.id ?? "", content: m.content ?? "" }));
+        const history = readChannelHistory(channelId);
         // The just-received message may not be in the store yet — make sure it is.
+        const stored = (MessageStore.getMessages(channelId)?._array ?? []) as any[];
         if (!stored.some(m => m.id === message.id)) {
             history.push({ authorId: raw.authorId, content: raw.content });
         }
@@ -73,7 +67,7 @@ export async function handleMessageCreate({ message, optimistic }: { message: an
             currentUserId,
             globalInstruction: settings.store.globalInstruction,
             friendAddon: friend?.addon ?? "",
-            limit: HISTORY_LIMIT
+            limit: DEFAULT_HISTORY_LIMIT
         });
 
         const reply = await chat(request, config, post);
