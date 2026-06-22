@@ -21,3 +21,26 @@ export function stripReasoning(text: string): string {
     out = out.replace(/<think(?:ing)?>[\s\S]*$/i, "");
     return out.trim();
 }
+
+const QUOTE_PAIRS: Array<[string, string]> = [
+    ['"', '"'],
+    ["'", "'"],
+    ["“", "”"], // “ ”
+    ["‘", "’"]  // ‘ ’
+];
+
+/**
+ * Remove a single pair of quotes that wraps the ENTIRE message — models often quote
+ * their reply as if reciting it. Only strips when the quote chars don't also appear
+ * inside, so messages with multiple quoted segments or contractions are left intact.
+ */
+export function stripWrappingQuotes(text: string): string {
+    const t = text.trim();
+    for (const [open, close] of QUOTE_PAIRS) {
+        if (t.length >= open.length + close.length && t.startsWith(open) && t.endsWith(close)) {
+            const inner = t.slice(open.length, t.length - close.length);
+            if (!inner.includes(open) && !inner.includes(close)) return inner.trim();
+        }
+    }
+    return t;
+}

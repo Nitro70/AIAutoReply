@@ -6,7 +6,7 @@
 
 import { anthropicUrl, buildAnthropicBody, buildAnthropicHeaders, parseAnthropicResponse } from "./anthropic";
 import { buildOpenAIBody, buildOpenAIHeaders, openAIUrl, parseOpenAIResponse } from "./openai";
-import { stripReasoning } from "./sanitize";
+import { stripReasoning, stripWrappingQuotes } from "./sanitize";
 import { AiRequest, ProviderConfig } from "./types";
 
 export interface PostResult {
@@ -39,6 +39,6 @@ export async function chat(req: AiRequest, config: ProviderConfig, post: PostFn)
 
     const res = await post(url, headers, JSON.stringify(body));
     if (!res.ok) throw new Error(`AI request failed: ${res.status} ${res.text.slice(0, 200)}`);
-    // Strip any chain-of-thought a reasoning model emits before the actual reply.
-    return stripReasoning(parse(JSON.parse(res.text)));
+    // Strip chain-of-thought a reasoning model emits, then any quotes wrapping the reply.
+    return stripWrappingQuotes(stripReasoning(parse(JSON.parse(res.text))));
 }

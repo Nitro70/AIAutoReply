@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { stripReasoning } from "../src/core/sanitize";
+import { stripReasoning, stripWrappingQuotes } from "../src/core/sanitize";
 
 describe("stripReasoning", () => {
     it("removes a complete <think>...</think> block", () => {
@@ -23,5 +23,26 @@ describe("stripReasoning", () => {
     });
     it("handles multiple think blocks", () => {
         expect(stripReasoning("<think>a</think>hi<think>b</think> there")).toBe("hi there");
+    });
+});
+
+describe("stripWrappingQuotes", () => {
+    it("removes straight double quotes wrapping the whole message", () => {
+        expect(stripWrappingQuotes("\"yo, what's crackin?\"")).toBe("yo, what's crackin?");
+    });
+    it("removes smart double quotes", () => {
+        expect(stripWrappingQuotes("“hello there”")).toBe("hello there");
+    });
+    it("leaves a message with internal quotes alone", () => {
+        expect(stripWrappingQuotes("\"hi\" and \"bye\"")).toBe("\"hi\" and \"bye\"");
+    });
+    it("does not strip apostrophes or contractions", () => {
+        expect(stripWrappingQuotes("I'm fine")).toBe("I'm fine");
+    });
+    it("leaves an unquoted message unchanged", () => {
+        expect(stripWrappingQuotes("just text")).toBe("just text");
+    });
+    it("trims surrounding whitespace then strips the quotes", () => {
+        expect(stripWrappingQuotes("  \"wrapped\"  ")).toBe("wrapped");
     });
 });
