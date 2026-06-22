@@ -9,13 +9,14 @@ import { FormSwitch } from "@components/FormSwitch";
 import { Logger } from "@utils/Logger";
 import { sendMessage } from "@utils/discord";
 import { RenderModalProps } from "@vencord/discord-types";
-import { Forms, Modal, openModal, TextArea, useRef, useState, UserStore } from "@webpack/common";
+import { Forms, Modal, openModal, showToast, TextArea, Toasts, useRef, useState, UserStore } from "@webpack/common";
 
 import { chat } from "../core/chat";
 import { buildCommandRequest, DEFAULT_HISTORY_LIMIT } from "../core/context";
+import { discordEpochSnowflake } from "../core/cutoff";
 import { readChannelHistory } from "../history";
 import { post } from "../request";
-import { getHandledFriends, getProviderConfig, settings } from "../settings";
+import { getHandledFriends, getProviderConfig, setContextCutoff, settings } from "../settings";
 
 const logger = new Logger("AIAutoReply/command");
 
@@ -75,31 +76,25 @@ function CommandDialog({ channelId, recipientId, modalProps }: { channelId: stri
         }
     }
 
-    function clearFields() {
-        setDirective("");
-        setDraft("");
-        setError("");
-        setPhase("input");
+    // Persistently mark "forget everything before now" for this DM. Affects both
+    // auto-reply and future commands until cleared again or new messages arrive.
+    function clearContext() {
+        setContextCutoff(channelId, discordEpochSnowflake(Date.now()));
+        showToast("Context cleared — the AI will only use messages from now on.", Toasts.Type.SUCCESS);
     }
 
-    // Always show "Clear" (so it's discoverable), disabled when there's nothing to wipe.
-    const clearAction = [{
-        text: "Clear",
-        variant: "secondary" as const,
-        onClick: clearFields,
-        disabled: !(directive.trim() || draft)
-    }];
+    const clearContextAction = { text: "Clear context", variant: "secondary" as const, onClick: clearContext };
 
     const actions = phase === "draft"
         ? [
             { text: "Cancel", variant: "secondary" as const, onClick: modalProps.onClose },
-            ...clearAction,
+            clearContextAction,
             { text: "Regenerate", variant: "secondary" as const, onClick: generate },
             { text: "Send", variant: "primary" as const, onClick: sendDraft, disabled: !draft.trim() }
         ]
         : [
             { text: "Cancel", variant: "secondary" as const, onClick: modalProps.onClose },
-            ...clearAction,
+            clearContextAction,
             {
                 text: phase === "loading" ? "Generating…" : "Generate",
                 variant: "primary" as const,

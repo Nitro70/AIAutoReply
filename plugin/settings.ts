@@ -50,6 +50,12 @@ export const settings = definePluginSettings({
         hidden: true,
         default: "[]"
     },
+    contextCutoffJson: {
+        type: OptionType.STRING,
+        description: "Internal: per-DM 'forget before' markers — managed by the Clear context button",
+        hidden: true,
+        default: "{}"
+    },
     friends: {
         type: OptionType.COMPONENT,
         component: FriendManager
@@ -82,6 +88,27 @@ export function toggleHandled(userId: string): void {
     } else {
         setHandledFriends([...list, { id: userId, addon: "" }]);
     }
+}
+
+function getContextCutoffs(): Record<string, string> {
+    try {
+        const parsed = JSON.parse(settings.store.contextCutoffJson || "{}");
+        return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+        return {};
+    }
+}
+
+/** The "forget everything before" message-id marker for a DM channel, if set. */
+export function getContextCutoff(channelId: string): string | undefined {
+    return getContextCutoffs()[channelId];
+}
+
+/** Mark a DM so only messages newer than `messageId` are used as AI context. */
+export function setContextCutoff(channelId: string, messageId: string): void {
+    const all = getContextCutoffs();
+    all[channelId] = messageId;
+    settings.store.contextCutoffJson = JSON.stringify(all);
 }
 
 /** Build the provider connection config from the current settings. */
