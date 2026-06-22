@@ -8,6 +8,7 @@ import { Logger } from "@utils/Logger";
 import { sendMessage } from "@utils/discord";
 import { ChannelStore, MessageStore, UserStore } from "@webpack/common";
 
+import { conversationKey } from "./conversation";
 import { chat } from "./core/chat";
 import { buildContext, DEFAULT_HISTORY_LIMIT } from "./core/context";
 import { shouldHandle } from "./core/guards";
@@ -39,11 +40,15 @@ export async function handleMessageCreate({ message, optimistic }: { message: an
         channelType: channel.type
     };
 
+    const convKey = conversationKey(channel);
+
     if (!shouldHandle(raw, {
         currentUserId,
         handledIds: new Set(handled.map(f => f.id)),
         inFlight,
-        channelId
+        channelId,
+        conversationKey: convKey,
+        allowGroupDms: settings.store.allowGroupDms
     })) return;
 
     inFlight.add(channelId);
@@ -61,7 +66,7 @@ export async function handleMessageCreate({ message, optimistic }: { message: an
             history.push({ authorId: raw.authorId, content: raw.content });
         }
 
-        const friend = handled.find(f => f.id === raw.authorId);
+        const friend = handled.find(f => f.id === convKey);
         const request = buildContext({
             history,
             currentUserId,

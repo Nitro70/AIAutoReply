@@ -39,6 +39,11 @@ export const settings = definePluginSettings({
         description: "Maximum tokens in the AI reply",
         default: 512
     },
+    allowGroupDms: {
+        type: OptionType.BOOLEAN,
+        description: "Also allow the 🤖 toggle in group DMs (off = only normal 1-on-1 DMs)",
+        default: false
+    },
     globalInstruction: {
         type: OptionType.STRING,
         description: "Global base instruction, always applied",

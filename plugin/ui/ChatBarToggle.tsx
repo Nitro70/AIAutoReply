@@ -7,7 +7,8 @@
 import { ChatBarButton, ChatBarButtonFactory } from "@api/ChatButtons";
 import { IconComponent } from "@utils/types";
 
-import { DM_CHANNEL_TYPE } from "../core/guards";
+import { conversationKey } from "../conversation";
+import { DM_CHANNEL_TYPE, GROUP_DM_CHANNEL_TYPE } from "../core/guards";
 import { isHandled, settings, toggleHandled } from "../settings";
 import { openCommandModal } from "./CommandModal";
 import "./ChatBarToggle.css";
@@ -19,24 +20,27 @@ export const AiIcon: IconComponent = ({ height = 20, width = 20, className }) =>
 );
 
 export const AiReplyToggle: ChatBarButtonFactory = ({ isMainChat, channel }) => {
-    // Re-render whenever the handled list changes (toggled here or in settings).
-    settings.use(["handledFriendsJson"]);
+    // Re-render when the handled list or the group-DM setting changes.
+    const { allowGroupDms } = settings.use(["handledFriendsJson", "allowGroupDms"]);
 
-    // Per-DM, DM-only control: only show the button inside a 1-on-1 DM.
-    if (!isMainChat || channel?.type !== DM_CHANNEL_TYPE) return null;
+    if (!isMainChat) return null;
+    const isDm = channel?.type === DM_CHANNEL_TYPE;
+    const isGroupDm = channel?.type === GROUP_DM_CHANNEL_TYPE;
+    // Only 1-on-1 DMs by default; group DMs only when the setting opts in.
+    if (!isDm && !(isGroupDm && allowGroupDms)) return null;
 
-    const recipientId = channel.getRecipientId?.() ?? channel.recipients?.[0];
-    if (!recipientId) return null;
+    const key = conversationKey(channel);
+    if (!key) return null;
 
-    const enabled = isHandled(recipientId);
+    const enabled = isHandled(key);
 
     return (
         <ChatBarButton
-            tooltip={enabled ? "AI Auto-Reply: ON (right-click to command it)" : "AI Auto-Reply: OFF for this DM (click to enable)"}
-            onClick={() => toggleHandled(recipientId)}
+            tooltip={enabled ? "AI Auto-Reply: ON (right-click to command it)" : "AI Auto-Reply: OFF (click to enable)"}
+            onClick={() => toggleHandled(key)}
             onContextMenu={e => {
                 e.preventDefault();
-                if (enabled) openCommandModal(channel.id, recipientId);
+                if (enabled) openCommandModal(channel.id, key);
             }}
         >
             <AiIcon className={enabled ? undefined : "vc-aiautoreply-off"} />

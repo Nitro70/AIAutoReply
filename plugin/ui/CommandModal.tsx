@@ -22,7 +22,7 @@ const logger = new Logger("AIAutoReply/command");
 
 type Phase = "input" | "loading" | "draft" | "error";
 
-function CommandDialog({ channelId, recipientId, modalProps }: { channelId: string; recipientId: string; modalProps: RenderModalProps; }) {
+function CommandDialog({ channelId, conversationKey, modalProps }: { channelId: string; conversationKey: string; modalProps: RenderModalProps; }) {
     const [directive, setDirective] = useState("");
     const [draft, setDraft] = useState("");
     const [phase, setPhase] = useState<Phase>("input");
@@ -41,7 +41,7 @@ function CommandDialog({ channelId, recipientId, modalProps }: { channelId: stri
             const config = getProviderConfig();
             if (!config.model.trim()) throw new Error("No model configured in plugin settings.");
 
-            const friend = getHandledFriends().find(f => f.id === recipientId);
+            const friend = getHandledFriends().find(f => f.id === conversationKey);
             const request = buildCommandRequest({
                 history: ignoreContext ? [] : readChannelHistory(channelId),
                 currentUserId: UserStore.getCurrentUser()?.id ?? "",
@@ -139,9 +139,9 @@ function CommandDialog({ channelId, recipientId, modalProps }: { channelId: stri
     );
 }
 
-/** Open the right-click command modal for a DM. */
-export function openCommandModal(channelId: string, recipientId: string) {
+/** Open the right-click command modal for a DM or group DM. */
+export function openCommandModal(channelId: string, conversationKey: string) {
     openModal(modalProps => (
-        <CommandDialog channelId={channelId} recipientId={recipientId} modalProps={modalProps} />
+        <CommandDialog channelId={channelId} conversationKey={conversationKey} modalProps={modalProps} />
     ));
 }

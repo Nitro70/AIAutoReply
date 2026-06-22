@@ -6,13 +6,23 @@
 
 import { Divider } from "@components/Divider";
 import { Flex } from "@components/Flex";
-import { Button, Forms, RelationshipStore, TextInput, useState, UserStore } from "@webpack/common";
+import { Button, ChannelStore, Forms, RelationshipStore, TextInput, useState, UserStore } from "@webpack/common";
 
+import { GROUP_DM_CHANNEL_TYPE } from "../core/guards";
 import { getHandledFriends, setHandledFriends, settings } from "../settings";
 
 function displayName(user: any, fallback: string): string {
     if (!user) return fallback;
     return user.globalName ?? user.username ?? fallback;
+}
+
+/** Label for a handled entry: a friend's name (1-on-1 DMs) or the group DM's name. */
+function entryLabel(id: string): string {
+    const channel = ChannelStore.getChannel(id);
+    if (channel?.type === GROUP_DM_CHANNEL_TYPE) {
+        return channel.name || channel.rawRecipients?.map((r: any) => r.username).join(", ") || "Group DM";
+    }
+    return displayName(UserStore.getUser(id), id);
 }
 
 export function FriendManager() {
@@ -64,11 +74,10 @@ export function FriendManager() {
 
             {friends.length === 0 && <Forms.FormText>No friends added yet.</Forms.FormText>}
             {friends.map(f => {
-                const u = UserStore.getUser(f.id);
                 return (
                     <div key={f.id} style={{ marginBottom: "10px" }}>
                         <Flex style={{ alignItems: "center", gap: "8px" }}>
-                            <Forms.FormTitle style={{ flex: 1, margin: 0 }}>{displayName(u, f.id)}</Forms.FormTitle>
+                            <Forms.FormTitle style={{ flex: 1, margin: 0 }}>{entryLabel(f.id)}</Forms.FormTitle>
                             <Button size={Button.Sizes.SMALL} color={Button.Colors.RED} onClick={() => remove(f.id)}>Remove</Button>
                         </Flex>
                         <TextInput
