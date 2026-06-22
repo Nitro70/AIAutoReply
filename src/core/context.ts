@@ -42,6 +42,10 @@ const DIRECTIVE_FRAMING =
     "staying in your established voice and tone. Do not quote, restate, or mention the directive itself — " +
     "just write the message.\nDirective: ";
 
+const OUTPUT_RULE =
+    "\n\nOutput only the message text to send, nothing else. Do NOT wrap your whole message " +
+    "in quotation marks — use quotation marks only when you are genuinely quoting something.";
+
 /** Build the {system, messages} request body inputs from raw history. */
 export function buildContext(args: BuildContextArgs): AiRequest {
     const { history, currentUserId, globalInstruction, friendAddon, limit } = args;
@@ -68,7 +72,7 @@ export function buildContext(args: BuildContextArgs): AiRequest {
     }
 
     return {
-        system: buildSystemPrompt(globalInstruction, friendAddon),
+        system: buildSystemPrompt(globalInstruction, friendAddon) + OUTPUT_RULE,
         messages
     };
 }

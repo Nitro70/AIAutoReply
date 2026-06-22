@@ -29,17 +29,39 @@ const QUOTE_PAIRS: Array<[string, string]> = [
     ["‘", "’"]  // ‘ ’
 ];
 
+function countOccurrences(s: string, sub: string): number {
+    let n = 0;
+    let i = s.indexOf(sub);
+    while (i !== -1) {
+        n++;
+        i = s.indexOf(sub, i + sub.length);
+    }
+    return n;
+}
+
 /**
- * Remove a single pair of quotes that wraps the ENTIRE message — models often quote
- * their reply as if reciting it. Only strips when the quote chars don't also appear
- * inside, so messages with multiple quoted segments or contractions are left intact.
+ * Remove a pair of quotes the model wrapped around its message — models often quote
+ * their reply as if reciting it, sometimes with emojis/text trailing after the close
+ * quote ("hi there." 🎮). Strips the opening quote and its match only when the quote
+ * opens the message and the pair occurs exactly once, so messages with multiple quoted
+ * segments or contractions are left intact.
  */
 export function stripWrappingQuotes(text: string): string {
-    const t = text.trim();
+    let t = text.trim();
     for (const [open, close] of QUOTE_PAIRS) {
-        if (t.length >= open.length + close.length && t.startsWith(open) && t.endsWith(close)) {
-            const inner = t.slice(open.length, t.length - close.length);
-            if (!inner.includes(open) && !inner.includes(close)) return inner.trim();
+        if (!t.startsWith(open)) continue;
+        if (open === close) {
+            // Straight quote: exactly two total (the wrapping pair) → remove both.
+            if (countOccurrences(t, open) === 2) {
+                const last = t.lastIndexOf(open);
+                t = (t.slice(open.length, last) + t.slice(last + open.length)).trim();
+            }
+        } else {
+            // Smart quotes: one of each → remove the opener and its closer.
+            if (countOccurrences(t, open) === 1 && countOccurrences(t, close) === 1) {
+                const closeIdx = t.indexOf(close);
+                if (closeIdx > 0) t = (t.slice(open.length, closeIdx) + t.slice(closeIdx + close.length)).trim();
+            }
         }
     }
     return t;

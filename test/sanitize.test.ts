@@ -45,4 +45,16 @@ describe("stripWrappingQuotes", () => {
     it("trims surrounding whitespace then strips the quotes", () => {
         expect(stripWrappingQuotes("  \"wrapped\"  ")).toBe("wrapped");
     });
+    it("strips quotes even when emojis/text follow the closing quote", () => {
+        expect(stripWrappingQuotes("\"hello there.\" 🎮💥")).toBe("hello there. 🎮💥");
+    });
+    it("strips a quoted message that has apostrophes inside (real example)", () => {
+        expect(stripWrappingQuotes("\"You're welcome.\" 🎮")).toBe("You're welcome. 🎮");
+    });
+    it("strips smart quotes with trailing emojis", () => {
+        expect(stripWrappingQuotes("“nice one” ✨")).toBe("nice one ✨");
+    });
+    it("leaves a quote that doesn't open the message alone", () => {
+        expect(stripWrappingQuotes("he said \"hi\"")).toBe("he said \"hi\"");
+    });
 });

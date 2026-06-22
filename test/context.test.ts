@@ -65,6 +65,9 @@ describe("buildContext", () => {
     it("includes the layered system prompt", () => {
         expect(buildContext({ ...base, friendAddon: "be brief" }).system).toContain("be brief");
     });
+    it("instructs the model not to wrap replies in quotation marks", () => {
+        expect(buildContext(base).system.toLowerCase()).toContain("quotation marks");
+    });
     it("merges consecutive same-role messages so the list alternates", () => {
         // Several providers (e.g. Groq) reject 2+ consecutive same-role messages.
         const out = buildContext({
