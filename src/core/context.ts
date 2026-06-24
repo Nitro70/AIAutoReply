@@ -21,6 +21,23 @@ export interface BuildContextArgs {
     globalInstruction: string;
     friendAddon: string;
     limit: number;
+    /** Reply-length preference: "one" | "short" | "medium" | "none"/undefined. */
+    replyLength?: string;
+}
+
+/** A forceful, explicit brevity instruction for the chosen reply length (or "" for none). */
+export function lengthInstruction(replyLength?: string): string {
+    switch (replyLength) {
+        case "one":
+            return "\n\nReply with ONE short sentence only — nothing more.";
+        case "short":
+            return "\n\nKeep your reply very brief: at most 1–2 short sentences. " +
+                "Do NOT write paragraphs, bullet points, numbered lists, or long explanations.";
+        case "medium":
+            return "\n\nKeep your reply to a few sentences at most.";
+        default:
+            return "";
+    }
 }
 
 /** Global base instruction, optionally stacked with a per-friend add-on. */
@@ -72,7 +89,7 @@ export function buildContext(args: BuildContextArgs): AiRequest {
     }
 
     return {
-        system: buildSystemPrompt(globalInstruction, friendAddon) + OUTPUT_RULE,
+        system: buildSystemPrompt(globalInstruction, friendAddon) + OUTPUT_RULE + lengthInstruction(args.replyLength),
         messages
     };
 }

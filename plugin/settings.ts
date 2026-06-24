@@ -36,8 +36,18 @@ export const settings = definePluginSettings({
     },
     maxTokens: {
         type: OptionType.NUMBER,
-        description: "Maximum tokens in the AI reply",
+        description: "Maximum tokens in the AI reply (hard cap)",
         default: 512
+    },
+    replyLength: {
+        type: OptionType.SELECT,
+        description: "How long replies should be (adds a firm length rule to the prompt)",
+        options: [
+            { label: "1 short sentence", value: "one" },
+            { label: "1–2 sentences (recommended)", value: "short", default: true },
+            { label: "A few sentences", value: "medium" },
+            { label: "No length limit", value: "none" }
+        ]
     },
     allowGroupDms: {
         type: OptionType.BOOLEAN,

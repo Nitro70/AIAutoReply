@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildCommandRequest, buildContext, buildSystemPrompt } from "../src/core/context";
+import { buildCommandRequest, buildContext, buildSystemPrompt, lengthInstruction } from "../src/core/context";
 
 describe("buildSystemPrompt", () => {
     it("returns just the base when there is no addon", () => {
@@ -68,6 +68,13 @@ describe("buildContext", () => {
     it("instructs the model not to wrap replies in quotation marks", () => {
         expect(buildContext(base).system.toLowerCase()).toContain("quotation marks");
     });
+    it("appends a brevity instruction when replyLength is short", () => {
+        expect(buildContext({ ...base, replyLength: "short" }).system.toLowerCase()).toContain("brief");
+    });
+    it("adds no length instruction when replyLength is none or unset", () => {
+        expect(buildContext({ ...base, replyLength: "none" }).system.toLowerCase()).not.toContain("brief");
+        expect(buildContext(base).system.toLowerCase()).not.toContain("brief");
+    });
     it("merges consecutive same-role messages so the list alternates", () => {
         // Several providers (e.g. Groq) reject 2+ consecutive same-role messages.
         const out = buildContext({
@@ -97,6 +104,19 @@ describe("buildContext", () => {
             { role: "assistant", content: "a" },
             { role: "user", content: "b\nc" }
         ]);
+    });
+});
+
+describe("lengthInstruction", () => {
+    it("returns a brevity rule for short", () => {
+        expect(lengthInstruction("short").toLowerCase()).toContain("brief");
+    });
+    it("returns a single-sentence rule for one", () => {
+        expect(lengthInstruction("one").toLowerCase()).toContain("one short sentence");
+    });
+    it("returns nothing for none or unset", () => {
+        expect(lengthInstruction("none")).toBe("");
+        expect(lengthInstruction(undefined)).toBe("");
     });
 });
 

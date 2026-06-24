@@ -48,6 +48,7 @@ function CommandDialog({ channelId, conversationKey, modalProps }: { channelId: 
                 globalInstruction: settings.store.globalInstruction,
                 friendAddon: friend?.addon ?? "",
                 limit: DEFAULT_HISTORY_LIMIT,
+                replyLength: settings.store.replyLength,
                 directive
             });
 

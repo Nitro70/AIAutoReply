@@ -72,7 +72,8 @@ export async function handleMessageCreate({ message, optimistic }: { message: an
             currentUserId,
             globalInstruction: settings.store.globalInstruction,
             friendAddon: friend?.addon ?? "",
-            limit: DEFAULT_HISTORY_LIMIT
+            limit: DEFAULT_HISTORY_LIMIT,
+            replyLength: settings.store.replyLength
         });
 
         const reply = await chat(request, config, post);
