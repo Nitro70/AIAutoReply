@@ -6,34 +6,45 @@
 
 import { Divider } from "@components/Divider";
 import { Flex } from "@components/Flex";
-import { Button, Forms, RelationshipStore, TextInput, useState, UserStore } from "@webpack/common";
+import { Button, ChannelStore, Forms, RelationshipStore, TextInput, useState, UserStore } from "@webpack/common";
 
-import { HandledFriend } from "../core/types";
-import { getHandledFriends, setHandledFriends } from "../settings";
+import { GROUP_DM_CHANNEL_TYPE } from "../core/guards";
+import { getHandledFriends, setHandledFriends, settings } from "../settings";
 
 function displayName(user: any, fallback: string): string {
     if (!user) return fallback;
     return user.globalName ?? user.username ?? fallback;
 }
 
+/** Label for a handled entry: a friend's name (1-on-1 DMs) or the group DM's name. */
+function entryLabel(id: string): string {
+    const channel = ChannelStore.getChannel(id);
+    if (channel?.type === GROUP_DM_CHANNEL_TYPE) {
+        return channel.name || channel.rawRecipients?.map((r: any) => r.username).join(", ") || "Group DM";
+    }
+    return displayName(UserStore.getUser(id), id);
+}
+
 export function FriendManager() {
-    const [friends, setFriends] = useState<HandledFriend[]>(getHandledFriends());
+    // Re-render whenever the list changes anywhere (here or via the chat-bar toggle).
+    // Read/write the persisted store as the single source of truth so concurrent edits
+    // never clobber each other (which previously wiped per-friend instructions).
+    settings.use(["handledFriendsJson"]);
     const [search, setSearch] = useState("");
 
-    function persist(next: HandledFriend[]) {
-        setFriends(next);
-        setHandledFriends(next);
-    }
+    const friends = getHandledFriends();
+
     function add(id: string) {
-        if (friends.some(f => f.id === id)) return;
-        persist([...friends, { id, addon: "" }]);
+        const list = getHandledFriends();
+        if (list.some(f => f.id === id)) return;
+        setHandledFriends([...list, { id, addon: "" }]);
         setSearch("");
     }
     function remove(id: string) {
-        persist(friends.filter(f => f.id !== id));
+        setHandledFriends(getHandledFriends().filter(f => f.id !== id));
     }
     function setAddon(id: string, addon: string) {
-        persist(friends.map(f => (f.id === id ? { ...f, addon } : f)));
+        setHandledFriends(getHandledFriends().map(f => (f.id === id ? { ...f, addon } : f)));
     }
 
     const handledIds = new Set(friends.map(f => f.id));
@@ -63,11 +74,10 @@ export function FriendManager() {
 
             {friends.length === 0 && <Forms.FormText>No friends added yet.</Forms.FormText>}
             {friends.map(f => {
-                const u = UserStore.getUser(f.id);
                 return (
                     <div key={f.id} style={{ marginBottom: "10px" }}>
                         <Flex style={{ alignItems: "center", gap: "8px" }}>
-                            <Forms.FormTitle style={{ flex: 1, margin: 0 }}>{displayName(u, f.id)}</Forms.FormTitle>
+                            <Forms.FormTitle style={{ flex: 1, margin: 0 }}>{entryLabel(f.id)}</Forms.FormTitle>
                             <Button size={Button.Sizes.SMALL} color={Button.Colors.RED} onClick={() => remove(f.id)}>Remove</Button>
                         </Flex>
                         <TextInput

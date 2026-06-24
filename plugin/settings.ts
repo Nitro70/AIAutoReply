@@ -7,7 +7,7 @@
 import { definePluginSettings } from "@api/Settings";
 import { OptionType } from "@utils/types";
 
-import { HandledFriend } from "./core/types";
+import { HandledFriend, ProviderConfig, ProviderType } from "./core/types";
 import { FriendManager } from "./ui/FriendManager";
 
 export const settings = definePluginSettings({
@@ -36,8 +36,23 @@ export const settings = definePluginSettings({
     },
     maxTokens: {
         type: OptionType.NUMBER,
-        description: "Maximum tokens in the AI reply",
+        description: "Maximum tokens in the AI reply (hard cap)",
         default: 512
+    },
+    replyLength: {
+        type: OptionType.SELECT,
+        description: "How long replies should be (adds a firm length rule to the prompt)",
+        options: [
+            { label: "1 short sentence", value: "one" },
+            { label: "1–2 sentences (recommended)", value: "short", default: true },
+            { label: "A few sentences", value: "medium" },
+            { label: "No length limit", value: "none" }
+        ]
+    },
+    allowGroupDms: {
+        type: OptionType.BOOLEAN,
+        description: "Also allow the 🤖 toggle in group DMs (off = only normal 1-on-1 DMs)",
+        default: false
     },
     globalInstruction: {
         type: OptionType.STRING,
@@ -49,6 +64,12 @@ export const settings = definePluginSettings({
         description: "Internal storage for the handled-friends list — use the picker below, do not edit by hand",
         hidden: true,
         default: "[]"
+    },
+    contextCutoffJson: {
+        type: OptionType.STRING,
+        description: "Internal: per-DM 'forget before' markers — managed by the Clear context button",
+        hidden: true,
+        default: "{}"
     },
     friends: {
         type: OptionType.COMPONENT,
@@ -82,4 +103,36 @@ export function toggleHandled(userId: string): void {
     } else {
         setHandledFriends([...list, { id: userId, addon: "" }]);
     }
+}
+
+function getContextCutoffs(): Record<string, string> {
+    try {
+        const parsed = JSON.parse(settings.store.contextCutoffJson || "{}");
+        return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+        return {};
+    }
+}
+
+/** The "forget everything before" message-id marker for a DM channel, if set. */
+export function getContextCutoff(channelId: string): string | undefined {
+    return getContextCutoffs()[channelId];
+}
+
+/** Mark a DM so only messages newer than `messageId` are used as AI context. */
+export function setContextCutoff(channelId: string, messageId: string): void {
+    const all = getContextCutoffs();
+    all[channelId] = messageId;
+    settings.store.contextCutoffJson = JSON.stringify(all);
+}
+
+/** Build the provider connection config from the current settings. */
+export function getProviderConfig(): ProviderConfig {
+    return {
+        provider: settings.store.provider as ProviderType,
+        baseUrl: settings.store.baseUrl,
+        model: settings.store.model,
+        apiKey: settings.store.apiKey,
+        maxTokens: settings.store.maxTokens
+    };
 }
